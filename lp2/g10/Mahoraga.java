@@ -43,4 +43,14 @@ public void irPara(double x, double y) {
 }
 
 
+private double calcularRisco(double x, double y) {
+    double risco = 0;
+    for (Inimigo e : inimigos.values()) {
+        double ex = x - e.x;
+        double ey = y - e.y;
+        risco += e.energia / Math.max(1, ex * ex + ey * ey);
+    }
+    return risco;
+}
+
 }
