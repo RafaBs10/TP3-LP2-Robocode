@@ -24,4 +24,23 @@ public class Mahoraga extends AdvancedRobot {
             execute();
         }
     }
+
+
+
+public void irPara(double x, double y) {
+    double distancia = Math.hypot(x - getX(), y - getY());
+    double angulo = Utils.normalRelativeAngle(
+        Math.atan2(x - getX(), y - getY()) - getHeadingRadians()
+    );
+    double direcao = 1;
+    if (Math.abs(angulo) > Math.PI / 2) {
+        angulo = Utils.normalRelativeAngle(angulo + Math.PI);
+        direcao = -1;
+    }
+    setTurnRightRadians(angulo);
+    setMaxVelocity(Math.abs(angulo) > 0.7 ? 4 : 8);
+    setAhead(distancia * direcao);
+}
+
+
 }
