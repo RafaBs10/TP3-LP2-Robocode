@@ -4,15 +4,20 @@ import robocode.*;
 import robocode.util.Utils;
 import java.util.HashMap;
 
+import lp2.g10.Mahoraga.EstrategiaMovimentacao;
+
 class Inimigo {
     String nome;
     double x, y, energia, h, v;
     long time;
+
 }
 
 public class Mahoraga extends AdvancedRobot {
     HashMap<String, Inimigo> inimigos = new HashMap<>();
     double dx, dy;
+    private final EstrategiaMovimentacao movimentacao = new EstrategiaMovimentacao();
+    private final EstrategiaAtaque ataque = new EstrategiaAtaque()
 
     public void run() {
         setAdjustGunForRobotTurn(true);
@@ -66,6 +71,34 @@ private void escolherDestino() {
             dx = x;
             dy = y;
         }
+    }
+}
+
+
+class EstrategiaMovimentacao {
+    void executar() {
+        if (getTime() % 16 == 0 || Math.hypot(getX() - dx, getY() - dy) < 25) {
+            escolherDestino();
+        }
+        irPara(dx, dy);
+    }
+}
+
+
+
+
+class EstrategiaAtaque {
+    Inimigo selecionarAlvo() {
+        Inimigo alvo = null;
+        double menorValor = Double.POSITIVE_INFINITY;
+        for (Inimigo e : inimigos.values()) {
+            double valor = Math.hypot(getX() - e.x, getY() - e.y) + e.energia * 2;
+            if (valor < menorValor) {
+                menorValor = valor;
+                alvo = e;
+            }
+        }
+        return alvo;
     }
 }
 }
