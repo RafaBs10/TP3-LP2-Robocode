@@ -131,10 +131,9 @@ class EstrategiaAtaque {
         }
         return alvo;
     }
-}
 
 
-private double mirar(Inimigo alvo, double potencia) {
+    private double mirar(Inimigo alvo, double potencia) {
     double px = alvo.x, py = alvo.y;
     double vx = Math.sin(alvo.h) * alvo.v;
     double vy = Math.cos(alvo.h) * alvo.v;
@@ -155,6 +154,12 @@ private double mirar(Inimigo alvo, double potencia) {
     setTurnGunRightRadians(angulo);
     return angulo;
 }
+
+    
+}
+
+
+
 
 
 
