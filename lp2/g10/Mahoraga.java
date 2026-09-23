@@ -14,8 +14,8 @@ class Inimigo {
 public class Mahoraga extends AdvancedRobot {
     HashMap<String, Inimigo> inimigos = new HashMap<>();
     double dx, dy;
-    private final EstrategiaMovimentacao movimentacao = new EstrategiaMovimentacao();
-    private final EstrategiaAtaque ataque = new EstrategiaAtaque();
+	EstrategiaMovimentacao movimentacao = new EstrategiaMovimentacao();
+	EstrategiaAtaque ataque = new EstrategiaAtaque();
 
     public void run() {
         setAdjustGunForRobotTurn(true);
@@ -32,7 +32,7 @@ public class Mahoraga extends AdvancedRobot {
 
 
 
-public void irPara(double x, double y) {
+public double irPara(double x, double y) {
     double distancia = Math.hypot(x - getX(), y - getY());
     double angulo = Utils.normalRelativeAngle(
         Math.atan2(x - getX(), y - getY()) - getHeadingRadians()
@@ -45,6 +45,7 @@ public void irPara(double x, double y) {
     setTurnRightRadians(angulo);
     setMaxVelocity(Math.abs(angulo) > 0.7 ? 4 : 8);
     setAhead(distancia * direcao);
+	return distancia;
 }
 
 
