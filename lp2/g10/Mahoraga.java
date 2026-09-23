@@ -87,6 +87,12 @@ public class Mahoraga extends AdvancedRobot {
         double posX = getX() + Math.sin(angulo) * distancia;
         double posY = getY() + Math.cos(angulo) * distancia;
 
+        double drop = inimigo.energia - e.getEnergy();
+        if (estado instanceof EstadoTorneio && drop > 0 && drop <= 3) {
+            dx = getX();
+            dy = getY();
+        }
+
         inimigo.x = posX;
         inimigo.y = posY;
         inimigo.energia = e.getEnergy();
