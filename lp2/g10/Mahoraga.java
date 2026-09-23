@@ -53,4 +53,19 @@ private double calcularRisco(double x, double y) {
     return risco;
 }
 
+
+
+private void escolherDestino() {
+    double menorRisco = Double.POSITIVE_INFINITY;
+    for (int i = 0; i < 60; i++) {
+        double x = 90 + Math.random() * (getBattleFieldWidth() - 180);
+        double y = 90 + Math.random() * (getBattleFieldHeight() - 180);
+        double risco = calcularRisco(x, y);
+        if (risco < menorRisco) {
+            menorRisco = risco;
+            dx = x;
+            dy = y;
+        }
+    }
+}
 }
