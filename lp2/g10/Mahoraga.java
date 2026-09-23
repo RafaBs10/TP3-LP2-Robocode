@@ -4,8 +4,6 @@ import robocode.*;
 import robocode.util.Utils;
 import java.util.HashMap;
 
-import lp2.g10.Mahoraga.EstrategiaMovimentacao;
-
 class Inimigo {
     String nome;
     double x, y, energia, h, v;
@@ -17,13 +15,15 @@ public class Mahoraga extends AdvancedRobot {
     HashMap<String, Inimigo> inimigos = new HashMap<>();
     double dx, dy;
     private final EstrategiaMovimentacao movimentacao = new EstrategiaMovimentacao();
-    private final EstrategiaAtaque ataque = new EstrategiaAtaque()
+    private final EstrategiaAtaque ataque = new EstrategiaAtaque();
 
     public void run() {
         setAdjustGunForRobotTurn(true);
         setAdjustRadarForGunTurn(true);
         dx = getX();
         dy = getY();
+		
+		setTurnRadarRightRadians(Double.POSITIVE_INFINITY);
 
         while (true) {
             execute();
@@ -72,6 +72,34 @@ private void escolherDestino() {
             dy = y;
         }
     }
+}
+
+
+public void onScannedRobot(ScannedRobotEvent e) {
+    if (e.isSentryRobot()) return;
+
+    Inimigo inimigo = inimigos.get(e.getName());
+    if (inimigo == null) {
+        inimigo = new Inimigo();
+        inimigo.nome = e.getName();
+        inimigos.put(inimigo.nome, inimigo);
+    }
+
+    double distancia = e.getDistance();
+    double angulo = getHeadingRadians() + e.getBearingRadians();
+    double posX = getX() + Math.sin(angulo) * distancia;
+    double posY = getY() + Math.cos(angulo) * distancia;
+	
+    inimigo.x = posX;
+    inimigo.y = posY;
+    inimigo.energia = e.getEnergy();
+    inimigo.h = e.getHeadingRadians();
+    inimigo.v = e.getVelocity();
+    inimigo.time = getTime();
+}
+
+public void onRobotDeath(RobotDeathEvent e) {
+    inimigos.remove(e.getName());
 }
 
 
