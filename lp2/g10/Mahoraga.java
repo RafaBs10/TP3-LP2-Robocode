@@ -155,6 +155,21 @@ class EstrategiaAtaque {
     return angulo;
 }
 
+void executar() {
+    Inimigo alvo = selecionarAlvo();
+    if (alvo == null) return;
+
+    double distancia = Math.max(1, Math.hypot(getX() - alvo.x, getY() - alvo.y));
+    double potencia = Math.min(3, Math.min(600 / distancia, getEnergy() / 6));
+    if (potencia < Rules.MIN_BULLET_POWER) return;
+
+    double angulo = mirar(alvo, potencia);
+    if (getGunHeat() == 0 && Math.abs(angulo) < 18 / distancia) {
+        setFire(potencia);
+    }
+}
+
+
     
 }
 
@@ -173,7 +188,7 @@ class Estado {
 
 class EstadoTorneio extends Estado {
     Estado executar(Mahoraga r) {
-        r.ataque.selecionarAlvo();
+        r.ataque.executar();
         r.movimentacao.executar();
         return this;
     }
