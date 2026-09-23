@@ -16,6 +16,7 @@ public class Mahoraga extends AdvancedRobot {
     double dx, dy;
 	EstrategiaMovimentacao movimentacao = new EstrategiaMovimentacao();
 	EstrategiaAtaque ataque = new EstrategiaAtaque();
+	Estado estado = new EstadoTorneio();
 
     public void run() {
         setAdjustGunForRobotTurn(true);
@@ -26,6 +27,7 @@ public class Mahoraga extends AdvancedRobot {
 		setTurnRadarRightRadians(Double.POSITIVE_INFINITY);
 
         while (true) {
+			estado = estado.executar(this);
             execute();
         }
     }
@@ -130,4 +132,17 @@ class EstrategiaAtaque {
         return alvo;
     }
 }
+}
+class Estado {
+    Estado executar(Mahoraga r) {
+        return this;
+    }
+}
+
+class EstadoTorneio extends Estado {
+    Estado executar(Mahoraga r) {
+        r.ataque.selecionarAlvo();
+        r.movimentacao.executar();
+        return this;
+    }
 }
