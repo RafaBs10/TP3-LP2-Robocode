@@ -132,6 +132,33 @@ class EstrategiaAtaque {
         return alvo;
     }
 }
+
+
+private double mirar(Inimigo alvo, double potencia) {
+    double px = alvo.x, py = alvo.y;
+    double vx = Math.sin(alvo.h) * alvo.v;
+    double vy = Math.cos(alvo.h) * alvo.v;
+    double velocidadeTiro = 20 - 3 * potencia;
+    double tempo = alvo.time - getTime();
+
+    while (++tempo * velocidadeTiro < Math.hypot(getX() - px, getY() - py)) {
+        px += vx;
+        py += vy;
+    }
+
+    px = Math.max(18, Math.min(getBattleFieldWidth() - 18, px));
+    py = Math.max(18, Math.min(getBattleFieldHeight() - 18, py));
+
+    double angulo = Utils.normalRelativeAngle(
+        Math.atan2(px - getX(), py - getY()) - getGunHeadingRadians()
+    );
+    setTurnGunRightRadians(angulo);
+    return angulo;
+}
+
+
+
+
 }
 class Estado {
     Estado executar(Mahoraga r) {
