@@ -174,7 +174,7 @@ public class Mahoraga extends AdvancedRobot {
             inimigos.put(inimigo.nome, inimigo);
         }
 
-        if (etapa1 == false && inimigo.nome.toLowerCase().contains("lp2.alisson")) {
+        if (etapa1 == false && inimigo.nome.toLowerCase().contains("alisson")) {
             etapa1 = true;
             estado = new EstadoReconhecimento(this);
         }
