@@ -187,3 +187,46 @@ class EstadoTorneio extends Estado {
         return this;
     }
 }
+
+class EstadoReconhecimento extends Estado {
+    int passo = 1;
+    int vertice;
+
+    EstadoReconhecimento(Mahoraga r) {
+        int dirX = r.getX() < r.getBattleFieldWidth() / 2 ? 0 : 1;
+        vertice = r.getY() < r.getBattleFieldHeight() / 2 ? dirX : 3 - dirX;
+    }
+
+    Estado executar(Mahoraga r) {
+        r.setTurnRadarRightRadians(Double.POSITIVE_INFINITY);
+        double m = 90;
+        double w = r.getBattleFieldWidth() - m;
+        double h = r.getBattleFieldHeight() - m;
+
+        if (passo < 6) {
+            double cx = (vertice == 1 || vertice == 2) ? w : m;
+            double cy = (vertice >= 2) ? h : m;
+            if (r.irPara(cx, cy) < 25) {
+                vertice = (vertice + 1) % 4;
+                passo++;
+            }
+        } else if (passo == 6) {
+            if (r.irPara((w + m) / 2, (h + m) / 2) < 25) {
+                passo++;
+            }
+        } else {
+            Inimigo alisson = null;
+            for (Inimigo i : r.inimigos.values()) {
+                if (i.nome.toLowerCase().contains("alisson")) {
+                    alisson = i;
+                    break;
+                }
+            }
+            if (alisson != null) {
+                r.ataque.atirar(alisson);
+                r.irPara(alisson.x, alisson.y);
+            }
+        }
+        return this;
+    }
+}
