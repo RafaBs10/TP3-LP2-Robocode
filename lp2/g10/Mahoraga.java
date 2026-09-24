@@ -1,4 +1,4 @@
-package lp2.g10;
+package lp2.g06;
 
 import robocode.*;
 import robocode.util.Utils;
@@ -17,7 +17,7 @@ class Inimigo {
 public class Mahoraga extends AdvancedRobot {
     HashMap<String, Inimigo> inimigos = new HashMap<>();
 
-    // Variáveis que dizem para onde o robô quer ir
+    // variaveis de destino pro robo
     double destinoX;
     double destinoY;
 
@@ -39,13 +39,13 @@ public class Mahoraga extends AdvancedRobot {
     }
 
     public double irPara(double x, double y) {
-        // Teorema de pitágoras
+        // teorema de pitagoras
         double distancia = Math.hypot(x - getX(), y - getY());
 
         double anguloDeGiro = Utils.normalRelativeAngle(Math.atan2(x - getX(), y - getY()) - getHeadingRadians());
-        double direcaoFrenteTras = 1; // 1 é para frente, -1 é marcha ré
+        double direcaoFrenteTras = 1; 
 
-        // Se precisar virar mais que 90 graus, é melhor ir de marcha ré
+        // se precisar virar total, melhor ir de re
         if (Math.abs(anguloDeGiro) > (Math.PI / 2)) {
             anguloDeGiro = Utils.normalRelativeAngle(anguloDeGiro + Math.PI);
             direcaoFrenteTras = -1;
@@ -53,8 +53,7 @@ public class Mahoraga extends AdvancedRobot {
 
         setTurnRightRadians(anguloDeGiro);
 
-        // Se a curva for muito fechada, ele diminui a velocidade para não derrapar
-        // 8 é a velocidade máxima
+        //se curva fechada, diminui velocidade
         setMaxVelocity(Math.abs(anguloDeGiro) > 0.7 ? 4 : 8);
 
         setAhead(distancia * direcaoFrenteTras);
@@ -64,7 +63,7 @@ public class Mahoraga extends AdvancedRobot {
     double calcularRisco(double x, double y) {
         double risco = 0;
         for (Inimigo inimigo : inimigos.values()) {
-            // Math.max evita que divida por zero se ele estiver grudado no inimigo
+            // math max evita que divida por zero se ele estiver grudado no inimigo
             risco += (inimigo.energia
                     / Math.max(1, ((x - inimigo.x) * (x - inimigo.x)) + ((y - inimigo.y) * (y - inimigo.y))));
         }
@@ -74,12 +73,12 @@ public class Mahoraga extends AdvancedRobot {
     void escolherDestino() {
         double menorRiscoEncontrado = 9999999;
 
-        // Colocando as variáveis fora do for para não gastar bytes 60 vezes
+        // colocando fora do for para nao gastar bytes 60 vezes
         double espacoLivreX = getBattleFieldWidth() - 180;
         double espacoLivreY = getBattleFieldHeight() - 180;
 
         for (int i = 0; i < 60; i++) {
-            // Sorteia dentro de uma margem segura pra não bater nas paredes
+            // sorteia dentro da margem pra nao bater nas paredes
             double sorteioX = 90 + (Math.random() * espacoLivreX);
             double sorteioY = 90 + (Math.random() * espacoLivreY);
 
@@ -125,13 +124,13 @@ public class Mahoraga extends AdvancedRobot {
             posFuturaX += velInimigoEixoX;
             posFuturaY += velInimigoEixoY;
 
-            // Teorema de pitágoras
+            // teorema de pitagora
             if ((tempoProjetado * velocidadeDoMeuTiro) >= Math.hypot(posFuturaX - getX(), posFuturaY - getY())) {
                 break;
             }
         }
 
-        // Impede a mira de apontar para lugares fora do mapa
+        // impede mira de apontar pra fora do mapa
         posFuturaX = Math.max(18, Math.min(getBattleFieldWidth() - 18, posFuturaX));
         posFuturaY = Math.max(18, Math.min(getBattleFieldHeight() - 18, posFuturaY));
 
@@ -147,7 +146,7 @@ public class Mahoraga extends AdvancedRobot {
             return;
         }
 
-        // Teorema de pitágoras
+        // teorema de pitagoras
         double distancia = Math.max(1, Math.hypot(getX() - alvo.x, getY() - alvo.y));
         double potencia = Math.min(3, Math.min(600 / distancia, getEnergy() / 6));
 
@@ -163,6 +162,8 @@ public class Mahoraga extends AdvancedRobot {
     }
 
     public void onScannedRobot(ScannedRobotEvent e) {
+		
+		System.out.println(e.getName() + " sentry=" + e.isSentryRobot());
         if (e.isSentryRobot()) {
             return;
         }
@@ -171,18 +172,23 @@ public class Mahoraga extends AdvancedRobot {
         if (inimigo == null) {
             inimigo = new Inimigo();
             inimigo.nome = e.getName();
+            inimigo.energia = e.getEnergy(); // energia incial para primeira leitura
             inimigos.put(inimigo.nome, inimigo);
         }
 
+        //localizador de alisosn
         if (etapa1 == false && inimigo.nome.toLowerCase().contains("alisson")) {
             etapa1 = true;
             estado = new EstadoReconhecimento(this);
         }
 
+       
+        double energiaPerdidaPeloInimigo = inimigo.energia - e.getEnergy();
+
         double anguloTotal = getHeadingRadians() + e.getBearingRadians();
 
-        // Seno e Cosseno para achar a coordenada X e Y exata do inimigo no mapa
-        // Salva os novos dados que o radar obteve do inimigo
+        // seno e cos para achar a cordenada do inimigo
+        // salva os novos dados que o radar teve do inimigo
         inimigo.x = getX() + (Math.sin(anguloTotal) * e.getDistance());
         inimigo.y = getY() + (Math.cos(anguloTotal) * e.getDistance());
         inimigo.energia = e.getEnergy();
@@ -190,8 +196,7 @@ public class Mahoraga extends AdvancedRobot {
         inimigo.velocidadeAtual = e.getVelocity();
         inimigo.tempoUltimaAtualizacao = getTime();
 
-        // Lógica de desvio Verifica se o inimigo perdeu energia de tiro
-        double energiaPerdidaPeloInimigo = inimigo.energia - e.getEnergy();
+        // uma queda de energia pode indicar um disparo do inimigo
         if (estado instanceof EstadoTorneio && energiaPerdidaPeloInimigo > 0 && energiaPerdidaPeloInimigo <= 3) {
             destinoX = getX();
             destinoY = getY();
@@ -211,9 +216,6 @@ class EstadoTorneio implements Estado {
     public Estado executar(Mahoraga r) {
         r.atirar(r.selecionarAlvo());
 
-        // Teorema de pitágoras
-        // Se já se passaram 16 turnos, ou se chegou a menos de 25 pixels do alvo,
-        // sorteia novo caminho
         if (r.getTime() % 16 == 0 || Math.hypot(r.getX() - r.destinoX, r.getY() - r.destinoY) < 25) {
             r.escolherDestino();
         }
@@ -246,7 +248,7 @@ class EstadoReconhecimento implements Estado {
 
         if (passo < 6) {
 
-            // Vai para a direita ou esquerda / topo ou baixo
+            // esquerda direta topo ou baixo
             double irParaCoordenadaX = (cantoAtual == 1 || cantoAtual == 2) ? direitaDoMapa : margem;
             double irParaCoordenadaY = (cantoAtual == 2 || cantoAtual == 3) ? topoDoMapa : margem;
 
@@ -268,10 +270,11 @@ class EstadoReconhecimento implements Estado {
                 }
             }
 
-            if (alisson != null) {
-                r.atirar(alisson);
-                r.irPara(alisson.x, alisson.y); // Segue ele sem dó
+            if (alisson == null) {
+                return new EstadoTorneio();
             }
+            r.atirar(alisson);
+            r.irPara(alisson.x, alisson.y);
         }
 
         return this;
