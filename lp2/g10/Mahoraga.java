@@ -14,6 +14,7 @@ class Inimigo {
 public class Mahoraga extends AdvancedRobot {
     HashMap<String, Inimigo> inimigos = new HashMap<>();
     double dx, dy;
+    boolean etapa1 = false;
     EstrategiaMovimentacao movimentacao = new EstrategiaMovimentacao();
     EstrategiaAtaque ataque = new EstrategiaAtaque();
     Estado estado = new EstadoTorneio();
@@ -80,6 +81,11 @@ public class Mahoraga extends AdvancedRobot {
             inimigo = new Inimigo();
             inimigo.nome = e.getName();
             inimigos.put(inimigo.nome, inimigo);
+        }
+
+        if (!etapa1 && inimigo.nome.toLowerCase().contains("alisson")) {
+            etapa1 = true;
+            estado = new EstadoReconhecimento(this);
         }
 
         double distancia = e.getDistance();
