@@ -25,13 +25,6 @@ public class Mahoraga extends AdvancedRobot {
 
     Estado estado = new EstadoTorneio();
 
-    public double calcularDistancia(double x1, double y1, double x2, double y2) {
-        double diferencaX = x1 - x2;
-        double diferencaY = y1 - y2;
-        // Teorema de pitágoras
-        return Math.sqrt((diferencaX * diferencaX) + (diferencaY * diferencaY));
-    }
-
     public void run() {
         setAdjustGunForRobotTurn(true);
         setAdjustRadarForGunTurn(true);
@@ -46,7 +39,8 @@ public class Mahoraga extends AdvancedRobot {
     }
 
     public double irPara(double x, double y) {
-        double distancia = calcularDistancia(getX(), getY(), x, y);
+        // Teorema de pitágoras
+        double distancia = Math.hypot(x - getX(), y - getY());
 
         double anguloParaDestino = Math.atan2(x - getX(), y - getY());
         double anguloDeGiro = Utils.normalRelativeAngle(anguloParaDestino - getHeadingRadians());
@@ -66,7 +60,7 @@ public class Mahoraga extends AdvancedRobot {
         if (Math.abs(anguloDeGiro) > 0.7) {
             setMaxVelocity(4);
         } else {
-            setMaxVelocity(8);
+            setMaxVelocity(8); // 8 é a velocidade máxima
         }
         setAhead(distancia * direcaoFrenteTras);
         return distancia;
@@ -111,7 +105,8 @@ public class Mahoraga extends AdvancedRobot {
         double menorCustoBeneficio = 9999999;
 
         for (Inimigo inimigo : inimigos.values()) {
-            double distancia = calcularDistancia(getX(), getY(), inimigo.x, inimigo.y);
+            // Teorema de pitágoras
+            double distancia = Math.hypot(getX() - inimigo.x, getY() - inimigo.y);
             double calculoDoPeso = distancia + (inimigo.energia * 2);
 
             if (calculoDoPeso < menorCustoBeneficio) {
@@ -139,7 +134,9 @@ public class Mahoraga extends AdvancedRobot {
             posFuturaY = posFuturaY + velInimigoEixoY;
 
             double distanciaQueTiroPercorreu = tempoProjetado * velocidadeDoMeuTiro;
-            double distanciaDoRoboAteFuturo = calcularDistancia(getX(), getY(), posFuturaX, posFuturaY);
+
+            // Teorema de pitágoras
+            double distanciaDoRoboAteFuturo = Math.hypot(posFuturaX - getX(), posFuturaY - getY());
 
             if (distanciaQueTiroPercorreu >= distanciaDoRoboAteFuturo) {
                 break;
@@ -162,7 +159,8 @@ public class Mahoraga extends AdvancedRobot {
             return;
         }
 
-        double distancia = Math.max(1, calcularDistancia(getX(), getY(), alvo.x, alvo.y));
+        // Teorema de pitágoras
+        double distancia = Math.max(1, Math.hypot(getX() - alvo.x, getY() - alvo.y));
 
         double potencia = Math.min(3, Math.min(600 / distancia, getEnergy() / 6));
 
@@ -228,10 +226,10 @@ interface Estado {
 
 class EstadoTorneio implements Estado {
     public Estado executar(Mahoraga r) {
-        Inimigo alvo = r.selecionarAlvo();
-        r.atirar(alvo);
+        r.atirar(r.selecionarAlvo());
 
-        double distanciaProDestino = r.calcularDistancia(r.getX(), r.getY(), r.destinoX, r.destinoY);
+        // Teorema de pitágoras
+        double distanciaProDestino = Math.hypot(r.getX() - r.destinoX, r.getY() - r.destinoY);
 
         // Se já se passaram 16 turnos, ou se chegou a menos de 25 pixels do alvo,
         // sorteia novo caminho
@@ -290,6 +288,7 @@ class EstadoReconhecimento implements Estado {
                 irParaCoordenadaY = margem; // Vai para baixo
             }
 
+            // Teorema de pitágoras interno ao irPara
             double distanciaFaltando = r.irPara(irParaCoordenadaX, irParaCoordenadaY);
 
             if (distanciaFaltando < 25) {
