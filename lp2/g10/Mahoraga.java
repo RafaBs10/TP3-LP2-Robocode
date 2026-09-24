@@ -23,8 +23,6 @@ public class Mahoraga extends AdvancedRobot {
 
     boolean etapa1 = false;
 
-    EstrategiaMovimentacao movimentacao = new EstrategiaMovimentacao();
-    EstrategiaAtaque ataque = new EstrategiaAtaque();
     Estado estado = new EstadoTorneio();
 
     public double calcularDistancia(double x1, double y1, double x2, double y2) {
@@ -74,7 +72,7 @@ public class Mahoraga extends AdvancedRobot {
         return distancia;
     }
 
-    private double calcularRisco(double x, double y) {
+    double calcularRisco(double x, double y) {
         double risco = 0;
         for (Inimigo inimigo : inimigos.values()) {
             double distanciaX = x - inimigo.x;
@@ -87,7 +85,7 @@ public class Mahoraga extends AdvancedRobot {
         return risco;
     }
 
-    private void escolherDestino() {
+    void escolherDestino() {
         double menorRiscoEncontrado = 9999999;
 
         for (int i = 0; i < 60; i++) {
@@ -105,6 +103,77 @@ public class Mahoraga extends AdvancedRobot {
                 destinoX = sorteioX;
                 destinoY = sorteioY;
             }
+        }
+    }
+
+    Inimigo selecionarAlvo() {
+        Inimigo alvoSelecionado = null;
+        double menorCustoBeneficio = 9999999;
+
+        for (Inimigo inimigo : inimigos.values()) {
+            double distancia = calcularDistancia(getX(), getY(), inimigo.x, inimigo.y);
+            double calculoDoPeso = distancia + (inimigo.energia * 2);
+
+            if (calculoDoPeso < menorCustoBeneficio) {
+                menorCustoBeneficio = calculoDoPeso;
+                alvoSelecionado = inimigo;
+            }
+        }
+        return alvoSelecionado;
+    }
+
+    double mirar(Inimigo alvo, double potencia) {
+        double posFuturaX = alvo.x;
+        double posFuturaY = alvo.y;
+
+        double velInimigoEixoX = Math.sin(alvo.anguloAtual) * alvo.velocidadeAtual;
+        double velInimigoEixoY = Math.cos(alvo.anguloAtual) * alvo.velocidadeAtual;
+
+        double velocidadeDoMeuTiro = 20 - (3 * potencia);
+        double tempoProjetado = alvo.tempoUltimaAtualizacao - getTime();
+
+        while (true) {
+            tempoProjetado++;
+
+            posFuturaX = posFuturaX + velInimigoEixoX;
+            posFuturaY = posFuturaY + velInimigoEixoY;
+
+            double distanciaQueTiroPercorreu = tempoProjetado * velocidadeDoMeuTiro;
+            double distanciaDoRoboAteFuturo = calcularDistancia(getX(), getY(), posFuturaX, posFuturaY);
+
+            if (distanciaQueTiroPercorreu >= distanciaDoRoboAteFuturo) {
+                break;
+            }
+        }
+
+        // Impede a mira de apontar para lugares fora do mapa
+        posFuturaX = Math.max(18, Math.min(getBattleFieldWidth() - 18, posFuturaX));
+        posFuturaY = Math.max(18, Math.min(getBattleFieldHeight() - 18, posFuturaY));
+
+        double anguloParaFuturo = Math.atan2(posFuturaX - getX(), posFuturaY - getY());
+        double quantoPrecisaVirar = Utils.normalRelativeAngle(anguloParaFuturo - getGunHeadingRadians());
+
+        setTurnGunRightRadians(quantoPrecisaVirar);
+        return quantoPrecisaVirar;
+    }
+
+    public void atirar(Inimigo alvo) {
+        if (alvo == null) {
+            return;
+        }
+
+        double distancia = Math.max(1, calcularDistancia(getX(), getY(), alvo.x, alvo.y));
+
+        double potencia = Math.min(3, Math.min(600 / distancia, getEnergy() / 6));
+
+        if (potencia < 0.1) {
+            return;
+        }
+
+        double anguloRestante = mirar(alvo, potencia);
+
+        if (getGunHeat() == 0 && Math.abs(anguloRestante) < (18 / distancia)) {
+            setFire(potencia);
         }
     }
 
@@ -151,114 +220,31 @@ public class Mahoraga extends AdvancedRobot {
     public void onRobotDeath(RobotDeathEvent e) {
         inimigos.remove(e.getName());
     }
-
-    class EstrategiaMovimentacao {
-        void executar() {
-            double distanciaProDestino = calcularDistancia(getX(), getY(), destinoX, destinoY);
-
-            // Se já se passaram 16 turnos, ou se chegou a menos de 25 pixels do alvo,
-            // sorteia novo caminho
-            if (getTime() % 16 == 0 || distanciaProDestino < 25) {
-                escolherDestino();
-            }
-            irPara(destinoX, destinoY);
-        }
-    }
-
-    class EstrategiaAtaque {
-        Inimigo selecionarAlvo() {
-            Inimigo alvoSelecionado = null;
-            double menorCustoBeneficio = 9999999;
-
-            for (Inimigo inimigo : inimigos.values()) {
-                double distancia = calcularDistancia(getX(), getY(), inimigo.x, inimigo.y);
-                double calculoDoPeso = distancia + (inimigo.energia * 2);
-
-                if (calculoDoPeso < menorCustoBeneficio) {
-                    menorCustoBeneficio = calculoDoPeso;
-                    alvoSelecionado = inimigo;
-                }
-            }
-            return alvoSelecionado;
-        }
-
-        private double mirar(Inimigo alvo, double potencia) {
-            double posFuturaX = alvo.x;
-            double posFuturaY = alvo.y;
-
-            double velInimigoEixoX = Math.sin(alvo.anguloAtual) * alvo.velocidadeAtual;
-            double velInimigoEixoY = Math.cos(alvo.anguloAtual) * alvo.velocidadeAtual;
-
-            double velocidadeDoMeuTiro = 20 - (3 * potencia);
-            double tempoProjetado = alvo.tempoUltimaAtualizacao - getTime();
-
-            while (true) {
-                tempoProjetado++;
-
-                posFuturaX = posFuturaX + velInimigoEixoX;
-                posFuturaY = posFuturaY + velInimigoEixoY;
-
-                double distanciaQueTiroPercorreu = tempoProjetado * velocidadeDoMeuTiro;
-                double distanciaDoRoboAteFuturo = calcularDistancia(getX(), getY(), posFuturaX, posFuturaY);
-
-                if (distanciaQueTiroPercorreu >= distanciaDoRoboAteFuturo) {
-                    break;
-                }
-            }
-
-            // Impede a mira de apontar para lugares fora do mapa
-            posFuturaX = Math.max(18, Math.min(getBattleFieldWidth() - 18, posFuturaX));
-            posFuturaY = Math.max(18, Math.min(getBattleFieldHeight() - 18, posFuturaY));
-
-            double anguloParaFuturo = Math.atan2(posFuturaX - getX(), posFuturaY - getY());
-            double quantoPrecisaVirar = Utils.normalRelativeAngle(anguloParaFuturo - getGunHeadingRadians());
-
-            setTurnGunRightRadians(quantoPrecisaVirar);
-            return quantoPrecisaVirar;
-        }
-
-        public void atirar(Inimigo alvo) {
-            if (alvo == null) {
-                return;
-            }
-
-            double distancia = Math.max(1, calcularDistancia(getX(), getY(), alvo.x, alvo.y));
-
-            double potencia = Math.min(3, Math.min(600 / distancia, getEnergy() / 6));
-
-            if (potencia < Rules.MIN_BULLET_POWER) {
-                return;
-            }
-
-            double anguloRestante = mirar(alvo, potencia);
-
-            if (getGunHeat() == 0 && Math.abs(anguloRestante) < (18 / distancia)) {
-                setFire(potencia);
-            }
-        }
-
-        void executar() {
-            Inimigo alvo = selecionarAlvo();
-            atirar(alvo);
-        }
-    }
 }
 
-class Estado {
-    Estado executar(Mahoraga r) {
+interface Estado {
+    Estado executar(Mahoraga r);
+}
+
+class EstadoTorneio implements Estado {
+    public Estado executar(Mahoraga r) {
+        Inimigo alvo = r.selecionarAlvo();
+        r.atirar(alvo);
+
+        double distanciaProDestino = r.calcularDistancia(r.getX(), r.getY(), r.destinoX, r.destinoY);
+
+        // Se já se passaram 16 turnos, ou se chegou a menos de 25 pixels do alvo,
+        // sorteia novo caminho
+        if (r.getTime() % 16 == 0 || distanciaProDestino < 25) {
+            r.escolherDestino();
+        }
+        r.irPara(r.destinoX, r.destinoY);
+
         return this;
     }
 }
 
-class EstadoTorneio extends Estado {
-    Estado executar(Mahoraga r) {
-        r.ataque.executar();
-        r.movimentacao.executar();
-        return this;
-    }
-}
-
-class EstadoReconhecimento extends Estado {
+class EstadoReconhecimento implements Estado {
     int passo = 1;
     int cantoAtual = -1;
 
@@ -281,7 +267,7 @@ class EstadoReconhecimento extends Estado {
         }
     }
 
-    Estado executar(Mahoraga r) {
+    public Estado executar(Mahoraga r) {
         r.setTurnRadarRight(99999);
 
         double margem = 90;
@@ -329,7 +315,7 @@ class EstadoReconhecimento extends Estado {
             }
 
             if (alisson != null) {
-                r.ataque.atirar(alisson);
+                r.atirar(alisson);
                 r.irPara(alisson.x, alisson.y); // Segue ele sem dó
             }
         }
